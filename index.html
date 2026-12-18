@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aethelgard AI - Infinite Chat RPG</title>
+    <style>
+        :root {
+            --bg-dark: #0f1115;
+            --chat-bg: #181a20;
+            --narration-bg: #232730;
+            --player-bg: #2b5278;
+            --accent: #64b5f6;
+            --hp-color: #ef5350;
+            --mp-color: #42a5f5;
+            --gold-color: #ffca28;
+            --text-main: #eceff4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 650px;
+            background-color: var(--chat-bg);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border-left: 1px solid #2c303a;
+            border-right: 1px solid #2c303a;
+        }
+
+        #top-bar {
+            background-color: #121418;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2c303a;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .stats-group { display: flex; gap: 14px; }
+        .hp { color: var(--hp-color); }
+        .mp { color: var(--mp-color); }
+        .gold { color: var(--gold-color); }
+
+        .btn-icon {
+            background: #232730;
+            border: 1px solid #3a3f4b;
+            color: #ccc;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-icon:hover { border-color: var(--accent); color: #fff; }
+
+        #chat-box {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            line-height: 1.55;
+            font-size: 0.95rem;
+            animation: fadeIn 0.25s ease;
+            white-space: pre-wrap;
+        }
+
+        .narration {
+            background-color: var(--narration-bg);
+            align-self: flex-start;
+            border-bottom-left-radius: 3px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .player-choice {
+            background-color: var(--player-bg);
+            align-self: flex-end;
+            border-bottom-right-radius: 3px;
+            color: #fff;
+        }
+
+        .system-alert {
+            align-self: center;
+            background-color: rgba(255, 202, 40, 0.1);
+            color: var(--gold-color);
+            font-size: 0.82rem;
+            padding: 5px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 202, 40, 0.3);
+            text-align: center;
+        }
+
+        #controls-area {
+            background-color: #121418;
+            padding: 12px;
+            border-top: 1px solid #2c303a;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #inventory-bar {
+            font-size: 0.8rem;
+            color: #9aa0a6;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #quick-choices {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .chip-btn {
+            background-color: #232730;
+            color: #d0d7de;
+            border: 1px solid #3a3f4b;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .chip-btn:hover { border-color: var(--accent); color: #fff; }
+
+        #input-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        #user-input {
+            flex: 1;
+            background-color: #232730;
+            border: 1px solid #3a3f4b;
+            color: #fff;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        #user-input:focus { border-color: var(--accent); }
+
+        #send-btn {
+            background-color: var(--accent);
+            color: #0f1115;
+            font-weight: bold;
+            border: none;
+            padding: 0 18px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        #setup-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal-card {
+            background: #1e222b;
+            padding: 24px;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid #3a3f4b;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-card input, .modal-card select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #3a3f4b;
+            background: #121418;
+            color: #fff;
+            margin-top: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="setup-modal">
+    <div class="modal-card">
+        <h3>⚔️ Mulai Petualangan AI RPG</h3>
+        <p style="font-size: 0.85rem; color: #aaa;">Masukkan Gemini API Key, pilih model, lalu mulai petualanganmu.</p>
+
+        <div>
+            <label style="font-size: 0.8rem; color: #ccc;">Gemini API Key:</label>
+            <input type="password" id="api-key-input" placeholder="AIzaSy...">
+        </div>
+
+        <div>
+            <label style="font-size: 0.8rem; color: #ccc;">Model Gemini:</label>
+            <select id="model-select">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="font-size: 0.8rem; color: #ccc;">Tema Dunia:</label>
+            <select id="theme-select">
+                <option value="Dark Fantasy Abad Pertengahan penuh sihir kuno dan monster">Dark Fantasy & Sihir</option>
+                <option value="Cyberpunk Jakarta tahun 2099 dengan peretas dan sibernetika">Cyberpunk Futuristik</option>
+                <option value="Apokalips Zombi bertahan hidup di kota yang runtuh">Survival Apokalips</option>
+                <option value="Kultivasi Wuxia / Xianxia mencari keabadian">Kultivasi Silat (Xianxia)</option>
+            </select>
+        </div>
+
+        <button id="start-game-btn" style="background: var(--accent); color: #000; font-weight: bold; padding: 12px; border: none; border-radius: 8px; cursor: pointer;">
+            Mulai Petualangan Baru
+        </button>
+    </div>
+</div>
+
+<div id="game-container">
+    <div id="top-bar">
+        <div class="stats-group">
+            <span class="hp">❤️ <span id="hp-val">100</span></span>
+            <span class="mp">💧 <span id="mp-val">50</span></span>
+            <span class="gold">🪙 <span id="gold-val">25</span></span>
+        </div>
+        <div style="display: flex; gap: 6px;">
+            <button class="btn-icon" onclick="resetGame()">🔄 Reset</button>
+        </div>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <div id="controls-area">
+        <div id="inventory-bar">
+            <span>🎒 Tas: <span id="inv-list">-</span></span>
+        </div>
+        <div id="quick-choices"></div>
+        <form id="input-form">
+            <input type="text" id="user-input" placeholder="Ketik tindakanmu bebas (misal: Periksa sekitar, Serang, Negosiasi)..." autocomplete="off">
+            <button type="submit" id="send-btn">Kirim</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+    let gameState = {
+        apiKey: localStorage.getItem('gemini_rpg_key') || '',
+        model: DEFAULT_MODEL,
+        theme: '',
+        hp: 100,
+        mp: 50,
+        gold: 25,
+        inventory: ["Belati Tua", "Ramuan Penyembuh"],
+        history: []
+    };
+
+    const chatBox = document.getElementById('chat-box');
+    const quickChoicesDiv = document.getElementById('quick-choices');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    window.onload = () => {
+        if (gameState.apiKey) {
+            document.getElementById('api-key-input').value = gameState.apiKey;
+        }
+        document.getElementById('model-select').value = DEFAULT_MODEL;
+
+        const saved = localStorage.getItem('gemini_rpg_save');
+        if (saved) {
+            gameState = JSON.parse(saved);
+            gameState.model = DEFAULT_MODEL;
+            document.getElementById('setup-modal').style.display = 'none';
+            updateUI();
+            gameState.history.forEach(msg => {
+                if (msg.role === 'user') addBubble(msg.displayText, 'player-choice');
+                if (msg.role === 'model') addBubble(msg.narration, 'narration');
+            });
+            renderSuggestions(gameState.lastSuggestions || ["Lihat sekitar", "Cek tas"]);
+        }
+    };
+
+    document.getElementById('start-game-btn').onclick = async () => {
+        const key = document.getElementById('api-key-input').value.trim();
+        const model = document.getElementById('model-select').value || DEFAULT_MODEL;
+        const theme = document.getElementById('theme-select').value;
+
+        if (!key) {
+            alert("Masukkan Gemini API Key terlebih dahulu!");
+            return;
+        }
+
+        localStorage.setItem('gemini_rpg_key', key);
+        localStorage.setItem('gemini_rpg_model', model);
+
+        gameState = {
+            apiKey: key,
+            model: model,
+            theme: theme,
+            hp: 100,
+            mp: 50,
+            gold: 25,
+            inventory: ["Belati Tua", "Ramuan Penyembuh"],
+            history: []
+        };
+
+        document.getElementById('setup-modal').style.display = 'none';
+        chatBox.innerHTML = '';
+        updateUI();
+
+        await sendToAI("Mulai petualangan baru. Perkenalkan situasi awal karakterku secara atmosferik.");
+    };
+
+    function resetGame() {
+        if (confirm("Hapus progres saat ini dan mulai cerita baru?")) {
+            localStorage.removeItem('gemini_rpg_save');
+            location.reload();
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('hp-val').innerText = Math.max(0, gameState.hp);
+        document.getElementById('mp-val').innerText = Math.max(0, gameState.mp);
+        document.getElementById('gold-val').innerText = gameState.gold;
+        document.getElementById('inv-list').innerText = gameState.inventory.length ? gameState.inventory.join(', ') : 'Kosong';
+    }
+
+    function addBubble(text, className) {
+        const div = document.createElement('div');
+        div.className = `message ${className}`;
+        div.innerText = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return div;
+    }
+
+    function renderSuggestions(choices) {
+        quickChoicesDiv.innerHTML = '';
+        choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.className = 'chip-btn';
+            btn.innerText = choice;
+            btn.onclick = () => handlePlayerAction(choice);
+            quickChoicesDiv.appendChild(btn);
+        });
+    }
+
+    document.getElementById('input-form').onsubmit = (e) => {
+        e.preventDefault();
+        const text = userInput.value.trim();
+        if (!text || sendBtn.disabled) return;
+        userInput.value = '';
+        handlePlayerAction(text);
+    };
+
+    async function handlePlayerAction(actionText) {
+        addBubble(actionText, 'player-choice');
+        await sendToAI(actionText);
+    }
+
+    async function fetchWithRetry(url, payload, maxRetries = 3) {
+        let lastError = null;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (res.ok) return data;
+
+            const errMsg = data.error?.message || "Gagal menghubungi API Gemini.";
+            lastError = new Error(errMsg);
+
+            const isOverloaded = res.status === 503 || /high demand|overloaded|unavailable/i.test(errMsg);
+            if (!isOverloaded || attempt === maxRetries) {
+                throw lastError;
+            }
+
+            await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+        }
+        throw lastError;
+    }
+
+    async function sendToAI(playerPrompt) {
+        sendBtn.disabled = true;
+        userInput.disabled = true;
+        const typingIndicator = addBubble("Game Master sedang merangkai takdir...", "system-alert");
+
+        const systemInstruction = `Kamu adalah Game Master (GM) untuk game Text-Based RPG berbahasa Indonesia dengan tema: ${gameState.theme}.
+Aturan main:
+1. Balas tindakan pemain dengan narasi imersif, deskriptif, dan ringkas (2-3 paragraf pendek).
+2. Hitung perubahan status pemain secara logis berdasarkan tindakan (misal: terkena serangan mengurangi hp, merapal sihir mengurangi mp, membeli barang mengurangi gold, mendapat loot menambah inventory).
+3. Jika tindakan pemain mustahil atau tidak masuk akal dengan item/stat saat ini, gagalkan tindakannya secara naratif.
+4. Status saat ini -> HP: ${gameState.hp}, MP: ${gameState.mp}, Gold: ${gameState.gold}, Inventory: ${JSON.stringify(gameState.inventory)}.`;
+
+        const recentContents = gameState.history.slice(-10).map(h => ({
+            role: h.role,
+            parts: [{ text: h.rawText }]
+        }));
+        recentContents.push({
+            role: "user",
+            parts: [{ text: playerPrompt }]
+        });
+
+        const payload = {
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents: recentContents,
+            generationConfig: {
+                temperature: 0.85,
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: "OBJECT",
+                    properties: {
+                        narration: { type: "STRING", description: "Narasi cerita balasan untuk pemain" },
+                        hp_change: { type: "INTEGER", description: "Perubahan HP (negatif jika terluka, positif jika sembuh, 0 jika tidak ada)" },
+                        mp_change: { type: "INTEGER", description: "Perubahan MP" },
+                        gold_change: { type: "INTEGER", description: "Perubahan Gold" },
+                        items_added: { type: "ARRAY", items: { type: "STRING" }, description: "Item baru yang didapat" },
+                        items_removed: { type: "ARRAY", items: { type: "STRING" }, description: "Item yang dipakai/hilang" },
+                        event_log: { type: "STRING", description: "Ringkasan sistem singkat jika ada perubahan stat/item, kosongkan jika tidak ada" },
+                        suggested_actions: { type: "ARRAY", items: { type: "STRING" }, description: "3 saran aksi singkat berikutnya untuk pemain" }
+                    },
+                    required: ["narration", "hp_change", "mp_change", "gold_change", "items_added", "items_removed", "suggested_actions"]
+                }
+            }
+        };
+
+        try {
+            const activeModel = gameState.model || DEFAULT_MODEL;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${gameState.apiKey}`;
+            const data = await fetchWithRetry(url, payload, 3);
+            typingIndicator.remove();
+
+            const result = JSON.parse(data.candidates[0].content.parts[0].text);
+
+            gameState.hp += result.hp_change;
+            gameState.mp = Math.max(0, gameState.mp + result.mp_change);
+            gameState.gold = Math.max(0, gameState.gold + result.gold_change);
+
+            if (result.items_added?.length) {
+                gameState.inventory.push(...result.items_added);
+            }
+            if (result.items_removed?.length) {
+                result.items_removed.forEach(item => {
+                    const idx = gameState.inventory.findIndex(i => i.toLowerCase() === item.toLowerCase());
+                    if (idx !== -1) gameState.inventory.splice(idx, 1);
+                });
+            }
+
+            addBubble(result.narration, 'narration');
+            if (result.event_log) {
+                addBubble(result.event_log, 'system-alert');
+            }
+
+            if (gameState.hp <= 0) {
+                addBubble("💀 Nyawamu habis! Petualangan berakhir. Klik Reset di kanan atas untuk mengulang.", "system-alert");
+                renderSuggestions([]);
+                updateUI();
+                return;
+            }
+
+            gameState.history.push({ role: "user", displayText: playerPrompt, rawText: playerPrompt });
+            gameState.history.push({ role: "model", narration: result.narration, rawText: JSON.stringify(result) });
+            gameState.lastSuggestions = result.suggested_actions;
+
+            localStorage.setItem('gemini_rpg_save', JSON.stringify(gameState));
+            updateUI();
+            renderSuggestions(result.suggested_actions);
+
+        } catch (err) {
+            typingIndicator.remove();
+            addBubble(`⚠️ Error: ${err.message}`, 'system-alert');
+        } finally {
+            sendBtn.disabled = false;
+            userInput.disabled = false;
+            userInput.focus();
+        }
+    }
+</script>
+
+</body>
+</html>
